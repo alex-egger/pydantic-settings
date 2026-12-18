@@ -1859,6 +1859,31 @@ def test_cli_list_numbers_not_written_as_json(arg_spaces):
     ]
 
 
+def test_cli_list_numeric_strings_roundtrip():
+    class Settings(BaseSettings):
+        items: list[str | int]
+
+    cfg = Settings(items=['5', 5])
+    assert CliApp.run(Settings, cli_args=CliApp.serialize(cfg)) == cfg
+    assert CliApp.run(Settings, cli_args=['--items', '["5", 5]']).items == ['5', 5]
+
+
+def test_cli_list_numeric_strings_element_form():
+    class Settings(BaseSettings):
+        items: list[str | int]
+
+    assert CliApp.run(Settings, cli_args=['--items', '5,5']).items == [5, 5]
+    assert CliApp.run(Settings, cli_args=['--items', '5', '--items', '"6"']).items == [5, '6']
+
+
+def test_cli_list_numeric_strings_mixed_args():
+    class Settings(BaseSettings):
+        items: list[str | int]
+
+    args = ['--items', '["5", 5]', '--items', '7']
+    assert CliApp.run(Settings, cli_args=args).items == ['5', 5, 7]
+
+
 @pytest.mark.parametrize('arg_spaces', [no_add_cli_arg_spaces, add_cli_arg_spaces])
 @pytest.mark.parametrize('prefix', ['', 'child.'])
 def test_cli_dict_arg(prefix, arg_spaces):
